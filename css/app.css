@@ -376,7 +376,32 @@ dialog.sheet::backdrop { background: rgba(10, 10, 14, 0.45); }
 }
 #toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
 #toast button { border: 0; background: none; color: var(--accent); font-weight: 700; padding: 0; }
-@media (min-width: 900px) { #toast { bottom: 28px; } }
+@media (min-width: 900px) {
+  #toast { bottom: 28px; }
+  .tabs { flex: 1; justify-content: center; }
+}
+
+/* ---------- Sincronizzazione ---------- */
+.sync-badge { color: var(--ok); }
+.sync-badge[data-state="syncing"] { color: var(--accent); }
+.sync-badge[data-state="syncing"] svg { animation: pulse 1.2s ease-in-out infinite; }
+.sync-badge[data-state="offline"] { color: var(--faint); }
+.sync-badge[data-state="error"] { color: var(--late); }
+.sync-badge:not([data-state="idle"]) .sync-check { display: none; }
+@keyframes pulse { 50% { opacity: .35; } }
+.sync-line.ok { color: var(--ok); }
+.sync-line.late { color: var(--late); }
+.sync-line.accent { color: var(--accent); }
+.late-text { color: var(--late); }
+
+.qr { width: min(240px, 70vw); margin: 0 auto; padding: 0; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: #fff; }
+.qr svg { display: block; width: 100%; height: auto; }
+.qr.expired { opacity: .15; }
+.pair-code { text-align: center; font-size: 30px; font-weight: 750; letter-spacing: 0.08em; margin-top: 16px; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+.pair-input { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 22px; letter-spacing: 0.1em; text-align: center; text-transform: uppercase; }
+.recovery { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 19px; font-weight: 650; letter-spacing: 0.05em; line-height: 1.6; text-align: center; padding: 14px; border-radius: 12px; background: var(--surface-2); word-break: break-all; user-select: all; }
+.spinner { width: 28px; height: 28px; margin: 0 auto 10px; border-radius: 50%; border: 3px solid var(--surface-3); border-top-color: var(--accent); animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

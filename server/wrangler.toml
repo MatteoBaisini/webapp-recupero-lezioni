@@ -1,0 +1,35 @@
+# Server di sincronizzazione — Cloudflare Workers + D1 (piano gratuito).
+# Primo deploy: vedi server/README.md.
+name = "rl-sync"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[vars]
+# Siti che possono usare il server (separati da virgola).
+ALLOWED_ORIGINS = "https://matteobaisini.github.io,http://localhost:8080,http://localhost:8091"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "rl-sync"
+# Sostituito da `npm run setup` con l'id reale dopo `wrangler d1 create`.
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+# Limiti di richieste per indirizzo IP (periodo: 60 secondi).
+[[ratelimits]]
+name = "RL_VAULT"
+namespace_id = "7001"
+simple = { limit = 120, period = 60 }
+
+[[ratelimits]]
+name = "RL_PAIR"
+namespace_id = "7002"
+simple = { limit = 20, period = 60 }
+
+# Pulizia giornaliera (03:17 UTC).
+[triggers]
+crons = ["17 3 * * *"]
+
+[observability]
+enabled = true

@@ -5,6 +5,24 @@ import { sanitizeState, SCHEMA_VERSION } from './model.js';
 
 const ts = v => (v && Date.parse(v)) || 0;
 
+const byId = (a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+const sortedEntries = obj => Object.entries(obj).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+
+// Firma del contenuto (ignora l'ordine e `updatedAt` globale): due stati con la stessa firma
+// non hanno bisogno di essere sincronizzati.
+export function contentSignature(state, now = Date.now()) {
+  const s = sanitizeState(state, now);
+  return JSON.stringify([
+    s.onboarded, s.settings, s.settingsUpdatedAt,
+    [...s.courses].sort(byId), [...s.lessons].sort(byId),
+    sortedEntries(s.checkIns), sortedEntries(s.deleted)
+  ]);
+}
+
+export function sameContent(a, b, now = Date.now()) {
+  return contentSignature(a, now) === contentSignature(b, now);
+}
+
 function mergeRecords(listA, listB, deleted) {
   const byId = new Map();
   for (const item of [...listA, ...listB]) {

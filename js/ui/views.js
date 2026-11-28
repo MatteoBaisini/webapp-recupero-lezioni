@@ -6,6 +6,7 @@ import { escapeHtml, formatHours, formatDate, formatDayMonth, formatScheduled, r
 import { state, commit } from '../store.js';
 import { ui, icon, stageIcon, registerActions, toast } from './dom.js';
 import { scheduleSummary } from './slots.js';
+import { devicesSectionHtml } from './devices.js';
 
 export const todayIso = () => toIsoDate(new Date());
 export const courseOf = id => state.courses.find(c => c.id === id);
@@ -309,7 +310,7 @@ export function renderSettings() {
   const s = state.settings;
   return `
     <h1 class="page-title">Impostazioni</h1>
-    <p class="page-sub">I dati restano su questo dispositivo.</p>
+    <p class="page-sub">Come studi, dispositivi e dati.</p>
 
     <div class="section-title">Come studi</div>
     <div class="list">
@@ -347,14 +348,10 @@ export function renderSettings() {
 
     <div class="section-title">Dispositivi e backup</div>
     <div class="list">
-      <div class="setting">
-        ${icon('devices')}
-        <div class="text"><b>Collega un altro dispositivo</b><span>In arrivo: inquadri un QR code e telefono, tablet e PC restano allineati, con i dati cifrati.</span></div>
-        <span class="badge">Presto</span>
-      </div>
+      ${devicesSectionHtml()}
       <div class="setting">
         ${icon('download')}
-        <div class="text"><b>Salva un backup</b><span>Un file con tutti i tuoi dati. Per ora è anche il modo per spostarli su un altro dispositivo.</span></div>
+        <div class="text"><b>Salva un backup</b><span>Un file con tutti i tuoi dati, da tenere da parte.</span></div>
         <button type="button" class="btn sm" data-act="exportBackup">Scarica</button>
       </div>
       <div class="setting">
@@ -367,7 +364,9 @@ export function renderSettings() {
     <div class="section-title">Privacy</div>
     <div class="card small muted">
       <div class="row" style="align-items:flex-start">${icon('shield')}
-        <div>Niente account, niente pubblicità, niente tracciamento. Tutto è salvato solo nel browser di questo dispositivo. Se cancelli i dati del browser li perdi, quindi ogni tanto scarica un backup.</div>
+        <div>Niente account, niente pubblicità, niente tracciamento. I dati sono salvati nel browser di questo dispositivo.
+        Se colleghi altri dispositivi, vengono cifrati qui (AES-256) prima di arrivare al server, che conserva solo dati illeggibili.
+        Senza collegamento, se cancelli i dati del browser li perdi: ogni tanto scarica un backup.</div>
       </div>
     </div>
 

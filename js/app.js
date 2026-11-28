@@ -10,6 +10,8 @@ import { $, $$, actions, registerActions, ui, initSheet, toast, download, armOrR
 import { renderHome, renderLessons, renderCourses, renderSettings, lessonListHtml } from './ui/views.js';
 import { openAddLesson } from './ui/sheets.js';
 import { startOnboarding, isOnboarding, stopOnboarding } from './ui/onboarding.js';
+import { renderSyncBadge, handlePairLink } from './ui/devices.js';
+import { startSync, onSyncStatus } from './sync/manager.js';
 
 const VIEWS = { home: renderHome, lessons: renderLessons, courses: renderCourses, settings: renderSettings };
 
@@ -27,13 +29,15 @@ function render() {
     if (!isOnboarding()) showOnboarding();
     return;
   }
-  if (isOnboarding()) return;
+  // Configurato da un altro dispositivo (collegamento) mentre si era nella procedura guidata
+  if (isOnboarding()) stopOnboarding();
   $('#app').hidden = false;
   $('#view').innerHTML = (VIEWS[ui.view] || renderHome)();
   $$('.tab').forEach(t => t.setAttribute('aria-current', t.dataset.view === ui.view ? 'page' : 'false'));
   const pending = pendingCheckIns(state).length;
   $('#homeBadge').hidden = !pending;
   $$('[data-version]').forEach(el => { el.textContent = VERSION; });
+  renderSyncBadge();
 }
 
 function showOnboarding() {
@@ -124,6 +128,18 @@ onChange(render);
 watchOtherTabs();
 render();
 if (!isStorageOk()) toast('Attenzione: questo browser non salva i dati (navigazione privata?)');
+
+// Sincronizzazione tra dispositivi
+onSyncStatus(st => {
+  renderSyncBadge();
+  // Aggiorna la sezione Dispositivi se è aperta (non durante la procedura guidata)
+  if (ui.view === 'settings' && state.onboarded && !isOnboarding()) render();
+  if (st.state === 'off' && st.message) toast(st.message);
+});
+startSync();
+// Aperto da un QR code "collega dispositivo" (anche se l'app era già aperta in quella scheda)
+handlePairLink();
+window.addEventListener('hashchange', handlePairLink);
 
 // Le domande "hai seguito?" dipendono dall'ora: aggiorna quando torni sull'app e ogni 5 minuti.
 const refreshIfIdle = () => {

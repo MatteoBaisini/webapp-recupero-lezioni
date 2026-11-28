@@ -4,6 +4,7 @@ import { escapeHtml, formatHours, uid, toIsoDate } from '../core/util.js';
 import { state, commit } from '../store.js';
 import { icon, registerActions, toast, $, $$ } from './dom.js';
 import { slotEditorHtml, readSlots, hasInvalidSlots } from './slots.js';
+import { syncAvailable } from '../sync/manager.js';
 
 const STEPS = 4;
 let step = 0;
@@ -41,7 +42,8 @@ function welcome() {
     ${f('bell', 'Non devi ricordarti cosa hai saltato', "Dopo ogni lezione in orario ti chiede se l'hai seguita. Un tocco e finisce in lista.")}
     ${f('clock', 'Sai quando sarai in pari', 'Calcola il tempo reale alla tua velocità di riproduzione e il ritmo che serve per ogni esame.')}
     ${f('zap', 'Hai 30 minuti? Ti dice cosa guardare', 'E ricorda il minuto a cui ti eri fermato.')}
-    ${f('shield', 'I tuoi dati restano tuoi', 'Niente account e niente tracciamento: tutto resta su questo dispositivo.')}`;
+    ${f('shield', 'I tuoi dati restano tuoi', 'Niente account e niente tracciamento. Se usi più dispositivi, i dati viaggiano cifrati.')}
+    ${syncAvailable() ? `<button type="button" class="btn ghost block" data-act="pairJoin" style="margin-top:8px">${icon('devices')} La uso già su un altro dispositivo</button>` : ''}`;
 }
 
 function courses() {
@@ -139,17 +141,16 @@ function addCourse() {
 
 function finish() {
   const today = toIsoDate(new Date());
+  const { courses: newCourses, settings } = draft;
+  const withSchedule = newCourses.some(c => c.schedule.length);
+  stopOnboarding(); // prima del commit: il ridisegno che segue deve mostrare l'app
   commit(s => {
-    const created = draft.courses.map(c => ({ ...c, createdAt: today }));
+    const created = newCourses.map(c => ({ ...c, createdAt: today }));
     s.courses.push(...created);
-    s.settings = { ...s.settings, ...draft.settings };
+    s.settings = { ...s.settings, ...settings };
     s.onboarded = true;
     return created;
   }, { settings: true });
-  root().hidden = true;
-  root().innerHTML = '';
-  const withSchedule = draft.courses.some(c => c.schedule.length);
-  draft = null;
   onDone?.({ withSchedule });
 }
 

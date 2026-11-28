@@ -1,0 +1,48 @@
+# Deploy automatico del server di sincronizzazione quando cambia server/.
+# Si attiva solo dopo aver aggiunto i secret CLOUDFLARE_API_TOKEN e CLOUDFLARE_ACCOUNT_ID
+# (vedi server/README.md); senza secret il job viene saltato.
+name: Worker
+
+on:
+  push:
+    branches: [main]
+    paths: ['server/**', '.github/workflows/worker.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: worker
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      HAS_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@v4
+        if: env.HAS_TOKEN == 'true'
+      - uses: actions/setup-node@v4
+        if: env.HAS_TOKEN == 'true'
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - name: Test
+        if: env.HAS_TOKEN == 'true'
+        run: npm ci && npm test
+      - name: Migrazioni e deploy
+        if: env.HAS_TOKEN == 'true'
+        working-directory: server
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npm ci
+          npx wrangler d1 migrations apply rl-sync --remote
+          npx wrangler deploy
+      - name: Nessun token
+        if: env.HAS_TOKEN != 'true'
+        run: echo "CLOUDFLARE_API_TOKEN non configurato: deploy saltato."
