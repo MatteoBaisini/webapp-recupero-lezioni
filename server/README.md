@@ -59,6 +59,7 @@ Bastano i piani gratuiti di Workers (100.000 richieste al giorno) e D1 (5 GB). O
 ## Comandi utili
 
 ```bash
+npm run stats                                  # riepilogo: studenti attivi, nuovi, spazio usato
 npm run logs                                   # log in tempo reale
 npx wrangler d1 execute rl-sync --remote --command "SELECT COUNT(*), SUM(size) FROM vaults WHERE deleted_at IS NULL"
 npm run migrate                                # applica nuove migrazioni (migrations/000N_*.sql)

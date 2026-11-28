@@ -9,7 +9,8 @@
     "setup": "node scripts/setup.mjs",
     "migrate": "wrangler d1 migrations apply rl-sync --remote",
     "deploy": "wrangler deploy",
-    "logs": "wrangler tail"
+    "logs": "wrangler tail",
+    "stats": "node scripts/stats.mjs"
   },
   "devDependencies": {
     "wrangler": "4.169.0"
