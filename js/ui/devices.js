@@ -22,7 +22,7 @@ export function timeAgo(ms) {
 function statusLine() {
   const st = syncStatus();
   if (st.state === 'syncing') return { cls: 'accent', text: 'Sincronizzazione in corso…' };
-  if (st.state === 'offline') return { cls: '', text: `Non in linea: riprovo da solo${st.lastSyncAt ? ` · ultimo ${timeAgo(st.lastSyncAt)}` : ''}` };
+  if (st.state === 'offline') return { cls: '', text: 'Offline, riprovo da solo' };
   if (st.state === 'error') return { cls: 'late', text: st.message };
   return { cls: 'ok', text: `Sincronizzato ${timeAgo(st.lastSyncAt)}` };
 }
@@ -30,42 +30,37 @@ function statusLine() {
 // ---------------------------------------------------------------- Impostazioni
 export function devicesSectionHtml() {
   if (!syncAvailable()) {
-    return `
-      <div class="setting">
-        ${icon('devices')}
-        <div class="text"><b>Collega un altro dispositivo</b><span>In arrivo: telefono, tablet e PC allineati, con i dati cifrati.</span></div>
-        <span class="badge">Presto</span>
-      </div>`;
+    return '<div class="setting"><span class="label">Stato</span><span class="small muted">Non disponibile</span></div>';
   }
-  const notice = syncStatus().state === 'off' && syncStatus().message
-    ? `<div class="setting"><div class="text"><span>${escapeHtml(syncStatus().message)}</span></div></div>` : '';
+  const off = syncStatus().state === 'off' && syncStatus().message
+    ? `<div class="setting"><span class="small late-text">${escapeHtml(syncStatus().message)}</span></div>` : '';
   if (!isLinked()) {
-    return `${notice}
-      <div class="setting col">
-        <div class="row" style="align-items:flex-start">${icon('devices')}
-          <div class="text"><b>Usa l'app su più dispositivi</b><span>Telefono, tablet e PC restano allineati. I dati vengono cifrati qui prima di partire: nemmeno il server può leggerli. Niente account.</span></div>
-        </div>
-        <div class="btn-row">
-          <button type="button" class="btn primary" data-act="pairStart">${icon('plus')} Collega un dispositivo</button>
+    return `${off}
+      <div class="setting"><span class="label">Stato</span><span class="small muted">Solo questo dispositivo</span></div>
+      <div class="setting">
+        <div class="btn-row" style="flex:1">
+          <button type="button" class="btn primary" data-act="pairStart">${icon('plus')} Collega dispositivo</button>
           <button type="button" class="btn" data-act="pairJoin">Ho un codice</button>
         </div>
       </div>`;
   }
-  const s = statusLine();
+  const st = statusLine();
   return `
     <div class="setting">
-      ${icon('devices')}
-      <div class="text"><b>Dispositivi collegati</b><span class="sync-line ${s.cls}">${escapeHtml(s.text)}</span></div>
-      <button type="button" class="btn sm" data-act="syncNow" aria-label="Sincronizza ora">Sincronizza</button>
+      <span class="label">Stato</span>
+      <span class="small sync-line ${st.cls}">${escapeHtml(st.text)}</span>
+      <button type="button" class="btn sm" data-act="syncNow">Sincronizza</button>
     </div>
-    <div class="setting col">
-      <div class="btn-row">
-        <button type="button" class="btn" data-act="pairStart">${icon('plus')} Aggiungi un dispositivo</button>
-        <button type="button" class="btn" data-act="showRecovery">${icon('shield')} Codice di recupero</button>
+    <div class="setting">
+      <div class="btn-row" style="flex:1">
+        <button type="button" class="btn" data-act="pairStart">${icon('plus')} Aggiungi dispositivo</button>
+        <button type="button" class="btn" data-act="showRecovery">Codice di recupero</button>
       </div>
-      <div class="btn-row">
-        <button type="button" class="btn sm ghost" data-act="unlinkDevice"><span>Scollega questo dispositivo</span></button>
-        <button type="button" class="btn sm ghost danger" data-act="deleteCloud"><span>Elimina i dati dal cloud</span></button>
+    </div>
+    <div class="setting">
+      <div class="btn-row" style="flex:1">
+        <button type="button" class="btn sm ghost" data-act="unlinkDevice"><span>Scollega</span></button>
+        <button type="button" class="btn sm ghost danger" data-act="deleteCloud"><span>Elimina dal cloud</span></button>
       </div>
     </div>`;
 }

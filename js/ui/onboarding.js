@@ -5,6 +5,7 @@ import { state, commit } from '../store.js';
 import { icon, registerActions, toast, $, $$ } from './dom.js';
 import { slotEditorHtml, readSlots, hasInvalidSlots } from './slots.js';
 import { syncAvailable } from '../sync/manager.js';
+import { RULE_TEXT } from './views.js';
 
 const STEPS = 4;
 let step = 0;
@@ -34,22 +35,22 @@ function render() {
 }
 
 function welcome() {
-  const f = (ic, t, d) => `<div class="feature"><div class="ic-wrap">${icon(ic)}</div><div><b>${t}</b><p>${d}</p></div></div>`;
   return `
-    <img src="icons/icon-192.png" alt="" width="64" height="64" style="border-radius:16px;margin:12px 0 18px">
-    <h1>Recupera le lezioni perse, senza ansia.</h1>
-    <p class="lead">Ti dice cosa ti manca, quanto tempo ci vuole e cosa guardare adesso.</p>
-    ${f('bell', 'Non devi ricordarti cosa hai saltato', "Dopo ogni lezione in orario ti chiede se l'hai seguita. Un tocco e finisce in lista.")}
-    ${f('clock', 'Sai quando sarai in pari', 'Calcola il tempo reale alla tua velocità di riproduzione e il ritmo che serve per ogni esame.')}
-    ${f('zap', 'Hai 30 minuti? Ti dice cosa guardare', 'E ricorda il minuto a cui ti eri fermato.')}
-    ${f('shield', 'I tuoi dati restano tuoi', 'Niente account e niente tracciamento. Se usi più dispositivi, i dati viaggiano cifrati.')}
-    ${syncAvailable() ? `<button type="button" class="btn ghost block" data-act="pairJoin" style="margin-top:8px">${icon('devices')} La uso già su un altro dispositivo</button>` : ''}`;
+    <img src="icons/icon-192.png" alt="" width="56" height="56" style="border-radius:14px;margin:24px 0 18px">
+    <h1>Recupero lezioni</h1>
+    <p class="lead">Segna le lezioni che perdi, vedi quanto ti manca e quando sarai in pari.</p>
+    <ul class="ob-points">
+      <li>Inserisci materie e orario una volta sola</li>
+      <li>Segni le lezioni perse con un tocco</li>
+      <li>Tempi calcolati alla tua velocità di riproduzione</li>
+    </ul>
+    ${syncAvailable() ? `<button type="button" class="btn ghost block" data-act="pairJoin" style="margin-top:12px">${icon('devices')} La uso già su un altro dispositivo</button>` : ''}`;
 }
 
 function courses() {
   return `
-    <h1>Che materie segui?</h1>
-    <p class="lead">Basta il nome. La data d'esame è facoltativa, ma serve per dirti quanto studiare ogni giorno.</p>
+    <h1>Materie</h1>
+    <p class="lead">Le materie di questo semestre. La data d'esame è facoltativa.</p>
     <form class="row" data-ob-add style="margin-bottom:14px">
       <input class="input" id="obName" maxlength="60" placeholder="es. Analisi 2" autocomplete="off" enterkeyhint="done">
       <button type="submit" class="btn primary">${icon('plus')} Aggiungi</button>
@@ -69,8 +70,8 @@ function courses() {
 
 function schedule() {
   return `
-    <h1>Quando hai lezione?</h1>
-    <p class="lead">Con l'orario non devi segnare niente a mano: dopo ogni lezione l'app ti chiede “l'hai seguita?”. Puoi anche saltare questo passo.</p>
+    <h1>Orario</h1>
+    <p class="lead">Facoltativo. Ti permette di segnare le lezioni perse dall'orario.</p>
     ${draft.courses.map(c => `
       <section class="card">
         <div class="card-head"><span class="dot" style="background:${c.color}"></span><h3 class="truncate">${escapeHtml(c.name)}</h3></div>
@@ -80,22 +81,28 @@ function schedule() {
 
 function method() {
   const s = draft.settings;
+  const speed = v => `${String(v).replace('.', ',')}x`;
   return `
-    <h1>Come studi?</h1>
-    <p class="lead">Serve per stimare bene i tempi. Puoi cambiarlo quando vuoi.</p>
-    <div class="field"><span class="label">Quanto dura davvero una lezione?</span>
-      <div>${Object.entries(DURATION_RULES).map(([id, r]) => `
-        <label class="option"><input type="radio" name="obRule" value="${id}" ${s.durationRule === id ? 'checked' : ''}><div><b>${r.label}</b><span>${r.hint}</span></div></label>`).join('')}
+    <h1>Preferenze</h1>
+    <p class="lead">Puoi cambiarle in qualsiasi momento dalle Impostazioni.</p>
+    <div class="list">
+      <div class="setting col">
+        <span class="label">Velocità riproduzione</span>
+        <div class="seg">${SPEED_OPTIONS.map(v => `<button type="button" data-act="obSpeed" data-value="${v}" aria-pressed="${s.speed === v}">${speed(v)}</button>`).join('')}</div>
       </div>
-    </div>
-    <div class="field" style="margin-top:20px"><span class="label">A che velocità guardi le registrazioni?</span>
-      <div class="seg">${SPEED_OPTIONS.map(v => `<button type="button" data-act="obSpeed" data-value="${v}" aria-pressed="${s.speed === v}">${String(v).replace('.', ',')}x</button>`).join('')}</div>
-    </div>
-    <div class="field" style="margin-top:20px"><span class="label">Quanto tempo al giorno puoi dedicare al recupero?</span>
-      <div class="stepper">
-        <button type="button" class="btn icon" data-act="obDaily" data-delta="-15" aria-label="Meno 15 minuti">−</button>
-        <output class="num" style="font-size:18px;min-width:90px">${formatHours(s.dailyMinutes)}</output>
-        <button type="button" class="btn icon" data-act="obDaily" data-delta="15" aria-label="Più 15 minuti">+</button>
+      <div class="setting">
+        <span class="label">Obiettivo al giorno</span>
+        <div class="stepper">
+          <button type="button" class="btn icon sm" data-act="obDaily" data-delta="-15" aria-label="Meno 15 minuti">−</button>
+          <output class="num">${formatHours(s.dailyMinutes)}</output>
+          <button type="button" class="btn icon sm" data-act="obDaily" data-delta="15" aria-label="Più 15 minuti">+</button>
+        </div>
+      </div>
+      <div class="setting col">
+        <span class="label">Durata effettiva delle lezioni</span>
+        <select class="input" name="obRule" aria-label="Durata effettiva delle lezioni">
+          ${Object.keys(DURATION_RULES).map(id => `<option value="${id}" ${s.durationRule === id ? 'selected' : ''}>${RULE_TEXT[id]}</option>`).join('')}
+        </select>
       </div>
     </div>`;
 }
@@ -104,9 +111,9 @@ function footer() {
   if (step === 0) {
     return `
       <label class="btn">${icon('upload')} Ho un backup<input type="file" accept="application/json,.json" data-change="importBackup" hidden></label>
-      <button type="button" class="btn primary" data-act="obNext">Iniziamo</button>`;
+      <button type="button" class="btn primary" data-act="obNext">Inizia</button>`;
   }
-  const next = step === STEPS - 1 ? 'Fatto, si parte' : 'Avanti';
+  const next = step === STEPS - 1 ? 'Fine' : 'Avanti';
   return `
     <button type="button" class="btn" data-act="obBack">Indietro</button>
     <button type="button" class="btn primary" data-act="obNext">${next}</button>`;
@@ -122,7 +129,7 @@ function collect() {
     });
   }
   if (step === 2) draft.courses.forEach(c => { c.schedule = readSlots(c.id, el); });
-  if (step === 3) draft.settings.durationRule = el.querySelector('[name=obRule]:checked')?.value || draft.settings.durationRule;
+  if (step === 3) draft.settings.durationRule = el.querySelector('[name=obRule]')?.value || draft.settings.durationRule;
 }
 
 // Aggiunge la materia scritta nel campo (se c'è). Restituisce true se l'ha aggiunta.

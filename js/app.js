@@ -8,7 +8,7 @@ import { toIsoDate } from './core/util.js';
 import { state, loadState, onChange, watchOtherTabs, replaceState, commit, isStorageOk } from './store.js';
 import { $, $$, actions, registerActions, ui, initSheet, toast, download, armOrRun } from './ui/dom.js';
 import { renderHome, renderLessons, renderCourses, renderSettings, lessonListHtml } from './ui/views.js';
-import { openAddLesson } from './ui/sheets.js';
+import { openTimetable } from './ui/sheets.js';
 import { startOnboarding, isOnboarding, stopOnboarding } from './ui/onboarding.js';
 import { renderSyncBadge, handlePairLink } from './ui/devices.js';
 import { startSync, onSyncStatus } from './sync/manager.js';
@@ -17,8 +17,7 @@ const VIEWS = { home: renderHome, lessons: renderLessons, courses: renderCourses
 
 function applyTheme() {
   const t = state.settings.theme;
-  if (t === 'auto') delete document.documentElement.dataset.theme;
-  else document.documentElement.dataset.theme = t;
+  document.documentElement.dataset.theme = t === 'dark' ? 'dark' : 'light';
   const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
   $('meta[name=theme-color]').setAttribute('content', bg || '#F5F5F2');
 }
@@ -46,8 +45,8 @@ function showOnboarding() {
     ui.view = 'home';
     render();
     if (withSchedule) {
-      openAddLesson();
-      toast('Hai già perso qualche lezione? Segnala qui');
+      openTimetable();
+      toast('Hai già perso qualche lezione? Tocca "+ Segna persa"');
     }
   });
 }
@@ -113,6 +112,7 @@ document.addEventListener('change', e => {
   const el = e.target;
   if (el.dataset.change === 'importBackup') importBackupFile(el);
   if (el.dataset.change === 'toggleCheckIn') commit(s => { s.settings.checkIn = el.checked; }, { settings: true });
+  if (el.dataset.change === 'setRule') commit(s => { s.settings.durationRule = el.value; }, { settings: true });
 });
 
 document.addEventListener('input', e => {
@@ -149,7 +149,6 @@ const refreshIfIdle = () => {
 document.addEventListener('visibilitychange', refreshIfIdle);
 setInterval(refreshIfIdle, 5 * 60 * 1000);
 
-window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('sw.js').catch(() => {});

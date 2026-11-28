@@ -1,11 +1,11 @@
 // Fogli modali: dettaglio lezione, aggiunta lezione, materia, pianificazione sul calendario.
 import { STAGES, DONE, LESSON_TYPES, COURSE_COLORS } from '../core/model.js';
 import { remainingTime } from '../core/plan.js';
-import { addableSlots, lessonFromSlot } from '../core/schedule.js';
+import { effectiveMinutes, slotMinutes, lessonIdForSlot, checkInKey } from '../core/schedule.js';
 import { buildEvent, buildIcs, googleCalendarUrl } from '../core/calendar.js';
-import { escapeHtml, formatHours, formatDate, uid, normalizeUrl, addDays, ISO_DATE_RE, toIsoDate } from '../core/util.js';
+import { escapeHtml, formatHours, formatDate, uid, normalizeUrl, addDays, ISO_DATE_RE, toIsoDate, DAY_NAMES, dayOfWeek, timeToMin, nowMinutes } from '../core/util.js';
 import { state, commit, replaceState } from '../store.js';
-import { icon, openSheet, closeSheet, registerActions, toast, armOrRun, download, $, $$ } from './dom.js';
+import { icon, openSheet, closeSheet, registerActions, toast, armOrRun, download, ui, $, $$ } from './dom.js';
 import { slotEditorHtml, readSlots, hasInvalidSlots } from './slots.js';
 import { courseOf, todayIso } from './views.js';
 
@@ -118,101 +118,125 @@ function deleteLesson(el) {
 }
 
 // =========================================================================
-// Aggiungi lezione persa (dall'orario o a mano)
+// Orario settimanale ("+ Segna persa") e nuova lezione
 // =========================================================================
-let addMode = 'slots';
-let addCourse = '';
+const WEEK = [1, 2, 3, 4, 5, 6, 0];
 
-export function openAddLesson(courseId = '') {
+// Ultima data (oggi compreso, se la lezione è già finita) in cui cade quello slot.
+function lastOccurrence(slot, now = new Date()) {
+  const today = toIsoDate(now);
+  let back = (now.getDay() - slot.dow + 7) % 7;
+  if (back === 0 && nowMinutes(now) < timeToMin(slot.end)) back = 7;
+  return addDays(today, -back);
+}
+
+export function openTimetable() {
   if (!state.courses.length) { toast('Prima aggiungi una materia'); return; }
-  addCourse = courseId;
-  const hasSchedule = state.courses.some(c => c.schedule.length && (!courseId || c.id === courseId));
-  addMode = hasSchedule ? 'slots' : 'manual';
-  renderAddSheet();
-}
-
-function renderAddSheet() {
-  const hasSchedule = state.courses.some(c => c.schedule.length);
-  const body = addMode === 'slots' ? slotsPickerHtml() : manualFormHtml();
+  const rule = state.settings.durationRule;
+  const days = WEEK.map(dow => ({
+    dow,
+    slots: state.courses.flatMap(c => c.schedule.filter(s => s.dow === dow).map(s => ({ c, s })))
+      .sort((a, b) => timeToMin(a.s.start) - timeToMin(b.s.start))
+  })).filter(d => d.slots.length || d.dow >= 1 && d.dow <= 5);
+  const any = days.some(d => d.slots.length);
   openSheet({
-    title: 'Aggiungi lezione persa',
+    title: 'Orario',
+    wide: true,
+    body: any ? `
+      <div class="tt">
+        ${days.map(d => `
+          <div class="tt-day${d.slots.length ? '' : ' is-empty'}">
+            <div class="tt-head">${DAY_NAMES[d.dow]}</div>
+            ${d.slots.map(({ c, s }) => `
+              <div class="tt-slot">
+                <div class="tt-course"><span class="dot" style="background:${c.color}"></span><span class="truncate">${escapeHtml(c.name)}</span></div>
+                <div class="tiny muted num">${s.start}–${s.end} · eff. ${formatHours(effectiveMinutes(slotMinutes(s), rule))}${s.type !== 'Lezione' ? ` · ${s.type}` : ''}</div>
+                <button type="button" class="btn sm block" data-act="markMissed" data-course="${c.id}" data-slot="${s.id}">+ Segna persa</button>
+              </div>`).join('') || '<div class="tiny faint tt-empty">Nessuna lezione</div>'}
+          </div>`).join('')}
+      </div>` : `
+      <div class="empty small">
+        <p>Non hai ancora inserito l'orario delle materie.</p>
+        <button type="button" class="btn sm" data-act="goCourses">Imposta l'orario</button>
+      </div>`,
+    foot: `<button type="button" class="btn" data-act="newLesson">${icon('plus')} Lezione fuori orario</button>`
+  });
+}
+
+// Form "Nuova lezione". `prefill` arriva da "+ Segna persa".
+export function openNewLesson(prefill = {}) {
+  if (!state.courses.length) { toast('Prima aggiungi una materia'); return; }
+  const courseId = prefill.courseId || (ui.view === 'lessons' && ui.courseFilter) || state.courses[0].id;
+  openSheet({
+    title: 'Nuova lezione da recuperare',
     body: `
-      ${hasSchedule ? `
-        <div class="seg" style="margin-bottom:14px">
-          <button type="button" data-act="addMode" data-mode="slots" aria-pressed="${addMode === 'slots'}">Dall'orario</button>
-          <button type="button" data-act="addMode" data-mode="manual" aria-pressed="${addMode === 'manual'}">A mano</button>
-        </div>` : ''}
-      ${body}`,
-    foot: addMode === 'manual'
-      ? '<button type="button" class="btn" data-act="closeSheet">Annulla</button><button type="button" class="btn primary" data-act="saveNewLesson">Aggiungi</button>'
-      : '<button type="button" class="btn" data-act="closeSheet">Fatto</button>'
+      <form class="form" id="newLessonForm" data-slot="${prefill.slotId || ''}">
+        <div class="grid-2">
+          <label class="field"><span>Materia</span><select class="input" name="courseId">${courseOptions(courseId)}</select></label>
+          <label class="field"><span>Tipo</span><select class="input" name="type">${typeOptions(prefill.type || 'Lezione')}</select></label>
+        </div>
+        <div class="grid-2">
+          <label class="field"><span>Data originale</span><input class="input" type="date" name="date" value="${prefill.date || todayIso()}" required></label>
+          <label class="field"><span>Durata effettiva (min)</span><input class="input num" type="number" name="duration" min="5" max="600" step="5" value="${prefill.duration || defaultDuration(courseId)}" inputmode="numeric"></label>
+        </div>
+        <div class="chips" data-dur-chips>${durationChips(courseId)}</div>
+        <label class="field"><span>Argomento <span class="faint">(opzionale)</span></span><input class="input" name="topic" maxlength="300" placeholder="es. Serie di Fourier"></label>
+        <label class="field"><span>Link registrazione <span class="faint">(opzionale)</span></span><input class="input" type="url" name="url" placeholder="https://…" inputmode="url"></label>
+      </form>`,
+    foot: '<button type="button" class="btn" data-act="closeSheet">Annulla</button><button type="button" class="btn primary" data-act="saveNewLesson">Aggiungi</button>'
+  });
+  const form = $('#newLessonForm');
+  form.courseId.addEventListener('change', () => {
+    form.dataset.slot = '';
+    form.duration.value = defaultDuration(form.courseId.value);
+    $('[data-dur-chips]', form).innerHTML = durationChips(form.courseId.value);
   });
 }
 
-function slotsPickerHtml() {
-  const slots = addableSlots(state, new Date(), 28).filter(p => !addCourse || p.course.id === addCourse);
-  if (!slots.length) {
-    return `<div class="empty small"><p>Nessuna lezione dell'orario nelle ultime 4 settimane da aggiungere.</p>
-      <button type="button" class="btn sm" data-act="addMode" data-mode="manual">Aggiungila a mano</button></div>`;
-  }
-  return `
-    <p class="small muted" style="margin:0 0 10px">Lezioni in orario nelle ultime 4 settimane. Tocca quelle che hai perso.</p>
-    <div class="list">
-      ${slots.map(p => `
-        <div class="item">
-          <span class="dot" style="background:${p.course.color}"></span>
-          <div class="item-main">
-            <div class="item-title"><span class="truncate">${escapeHtml(p.course.name)}</span></div>
-            <div class="item-sub num">${formatDate(p.date)} · ${p.slot.start}–${p.slot.end} · ${p.slot.type}</div>
-          </div>
-          <button type="button" class="btn sm" data-act="addFromSlot" data-key="${p.key}">${icon('plus')} Persa</button>
-        </div>`).join('')}
-    </div>`;
+// Durate effettive degli slot della materia (es. 2h → 1h 30m), per i pulsanti rapidi.
+function courseDurations(courseId) {
+  const c = courseOf(courseId);
+  const mins = (c?.schedule || []).map(s => effectiveMinutes(slotMinutes(s), state.settings.durationRule));
+  return [...new Set(mins)].sort((a, b) => a - b);
+}
+function defaultDuration(courseId) {
+  return courseDurations(courseId)[0] || effectiveMinutes(120, state.settings.durationRule);
+}
+function durationChips(courseId) {
+  const list = courseDurations(courseId);
+  const opts = list.length ? list : [90, 135].map(m => m);
+  return opts.map(m => `<button type="button" class="chip" data-act="setDuration" data-min="${m}">${formatHours(m)}</button>`).join('');
 }
 
-function manualFormHtml() {
-  const course = addCourse || state.courses[0].id;
-  return `
-    <form class="form" id="newLessonForm">
-      <div class="grid-2">
-        <label class="field"><span>Materia</span><select class="input" name="courseId">${courseOptions(course)}</select></label>
-        <label class="field"><span>Data</span><input class="input" type="date" name="date" value="${todayIso()}" required></label>
-      </div>
-      <div class="grid-2">
-        <label class="field"><span>Tipo</span><select class="input" name="type">${typeOptions('Lezione')}</select></label>
-        <label class="field"><span>Durata video (min)</span><input class="input num" type="number" name="duration" min="5" max="600" value="90" inputmode="numeric"></label>
-      </div>
-      <label class="field"><span>Argomento <span class="faint">(facoltativo)</span></span><textarea class="input" name="topic" rows="2"></textarea></label>
-      <label class="field"><span>Link alla registrazione <span class="faint">(facoltativo)</span></span><input class="input" type="url" name="url" placeholder="https://…" inputmode="url"></label>
-    </form>`;
-}
-
-function addFromSlot(el) {
-  const p = addableSlots(state, new Date(), 28).find(x => x.key === el.dataset.key);
-  if (!p) return false;
-  commit((s, nowIso) => {
-    const lesson = lessonFromSlot(p.course, p.slot, p.date, s.settings.durationRule, nowIso);
-    s.lessons.push(lesson);
-    delete s.deleted[lesson.id];
-    s.checkIns[p.key] = { s: 'missed', t: nowIso };
-    return [lesson];
+function markMissed(el) {
+  const c = courseOf(el.dataset.course);
+  const s = c?.schedule.find(x => x.id === el.dataset.slot);
+  if (!s) return false;
+  openNewLesson({
+    courseId: c.id, slotId: s.id, type: s.type, date: lastOccurrence(s),
+    duration: effectiveMinutes(slotMinutes(s), state.settings.durationRule)
   });
-  const row = el.closest('.item');
-  el.outerHTML = `<span class="badge ok">${icon('check')} Aggiunta</span>`;
-  row.classList.add('done');
   return false;
 }
 
 function saveNewLesson() {
   const form = $('#newLessonForm');
   if (!ISO_DATE_RE.test(form.date.value)) { toast('Inserisci una data valida'); return; }
+  const courseId = form.courseId.value;
+  const date = form.date.value;
+  // Da "Segna persa": stesso id della lezione dell'orario, così non si duplica col "hai seguito?".
+  const slot = courseOf(courseId)?.schedule.find(x => x.id === form.dataset.slot && x.dow === dayOfWeek(date));
+  const id = slot ? lessonIdForSlot(courseId, date, slot.id) : uid('l');
+  if (state.lessons.some(l => l.id === id)) { toast('Questa lezione è già in lista'); return; }
   commit((s, nowIso) => {
     const lesson = {
-      id: uid('l'), courseId: form.courseId.value, date: form.date.value, type: form.type.value,
+      id, courseId, date, type: form.type.value,
       duration: Math.min(600, Math.max(5, Math.round(Number(form.duration.value) || 90))),
       stage: 0, progress: 0, topic: form.topic.value.trim(), url: normalizeUrl(form.url.value), notes: '', scheduled: ''
     };
     s.lessons.push(lesson);
+    delete s.deleted[id];
+    if (slot) s.checkIns[checkInKey(date, courseId, slot.id)] = { s: 'missed', t: nowIso };
     return [lesson];
   });
   closeSheet();
@@ -356,7 +380,12 @@ function savePlan() {
 
 registerActions({
   openLesson(el) { openLesson(el.dataset.id); return false; },
-  addLesson(el) { openAddLesson(el.dataset.course || ''); return false; },
+  addLesson(el) { openNewLesson(el.dataset.course ? { courseId: el.dataset.course } : {}); return false; },
+  openTimetable() { openTimetable(); return false; },
+  newLesson() { openNewLesson(); return false; },
+  markMissed,
+  setDuration(el) { $('#newLessonForm').duration.value = el.dataset.min; return false; },
+  goCourses() { closeSheet(); ui.view = 'courses'; },
   editCourse(el) { openCourse(el.dataset.id || null); return false; },
   planLesson(el) { openPlan(el.dataset.id); return false; },
   pickStage(el) {
@@ -368,8 +397,6 @@ registerActions({
   },
   saveLesson() { saveLesson(); return false; },
   deleteLesson(el) { deleteLesson(el); return false; },
-  addMode(el) { addMode = el.dataset.mode; renderAddSheet(); return false; },
-  addFromSlot,
   saveNewLesson() { saveNewLesson(); return false; },
   pickColor(el) {
     const form = el.closest('form');

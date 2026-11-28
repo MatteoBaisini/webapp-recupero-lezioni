@@ -60,7 +60,7 @@ test('sanitize: scarta dati non validi e lezioni orfane', () => {
   assert.equal(l2.progress, 0);
   assert.equal(l2.url, '');
   assert.equal(l2.scheduled, '');
-  assert.deepEqual(s.settings, { speed: 1.25, dailyMinutes: 15, durationRule: 'perHour', theme: 'auto', checkIn: true });
+  assert.deepEqual(s.settings, { speed: 1.25, dailyMinutes: 15, durationRule: 'perHour', theme: 'light', checkIn: true });
 });
 
 test('sanitize: elimina lapidi e check-in scaduti', () => {

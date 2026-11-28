@@ -1,6 +1,6 @@
 // Service worker: l'app funziona anche offline.
 // Strategia "prima la rete": online ricevi sempre l'ultima versione, offline la copia salvata.
-const CACHE = 'rl-pub-v0.2.1';
+const CACHE = 'rl-pub-v0.3.0';
 const SHELL = [
   './', 'index.html', 'manifest.json', 'icon.svg', 'css/app.css',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',

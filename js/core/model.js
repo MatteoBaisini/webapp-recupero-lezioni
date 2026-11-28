@@ -15,7 +15,7 @@ export const DONE = 2;
 
 export const LESSON_TYPES = ['Lezione', 'Esercitazione', 'Laboratorio'];
 export const SPEED_OPTIONS = [1, 1.25, 1.5, 1.75, 2];
-export const THEMES = ['auto', 'light', 'dark'];
+export const THEMES = ['light', 'dark'];
 
 // Quanto dura davvero una lezione rispetto allo slot in orario.
 export const DURATION_RULES = {
@@ -38,7 +38,7 @@ const CHECKIN_ANSWERS = ['attended', 'missed', 'none'];
 export const LIMITS = { courses: 40, lessons: 3000, name: 60, topic: 2000, notes: 5000, url: 1000 };
 
 export function defaultSettings() {
-  return { speed: 1.25, dailyMinutes: 120, durationRule: 'perHour', theme: 'auto', checkIn: true };
+  return { speed: 1.25, dailyMinutes: 120, durationRule: 'perHour', theme: 'light', checkIn: true };
 }
 
 export function freshState() {

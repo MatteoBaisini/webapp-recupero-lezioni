@@ -5,6 +5,15 @@ import { icon, registerActions, $$ } from './dom.js';
 
 const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
 
+// Orari a passi di 5 minuti (7:00–22:00): più veloce dei selettori d'ora nativi, sul telefono è una rotella.
+const pad = n => String(n).padStart(2, '0');
+const TIMES = Array.from({ length: (22 - 7) * 12 + 1 }, (_, i) => { const m = 7 * 60 + i * 5; return `${pad(Math.floor(m / 60))}:${pad(m % 60)}`; });
+
+function timeSelect(name, value, label) {
+  const list = TIMES.includes(value) || !TIME_RE.test(value) ? TIMES : [...TIMES, value].sort();
+  return `<select class="input num" name="${name}" aria-label="${label}">${list.map(t => `<option ${t === value ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
+}
+
 function slotHtml(s) {
   const mins = TIME_RE.test(s.start) && TIME_RE.test(s.end) ? timeToMin(s.end) - timeToMin(s.start) : 0;
   return `
@@ -13,15 +22,15 @@ function slotHtml(s) {
         <select class="input" name="dow" aria-label="Giorno">
           ${DAY_ORDER.map(d => `<option value="${d}" ${d === s.dow ? 'selected' : ''}>${DAY_NAMES[d]}</option>`).join('')}
         </select>
-        <select class="input" name="type" aria-label="Tipo">
-          ${LESSON_TYPES.map(t => `<option ${t === s.type ? 'selected' : ''}>${t}</option>`).join('')}
-        </select>
+        ${timeSelect('start', s.start, 'Inizio')}
+        ${timeSelect('end', s.end, 'Fine')}
         <button type="button" class="btn ghost icon sm" data-act="removeSlot" aria-label="Rimuovi orario">${icon('x')}</button>
       </div>
-      <div class="slot-row">
-        <input class="input num" type="time" name="start" value="${s.start}" aria-label="Inizio">
-        <input class="input num" type="time" name="end" value="${s.end}" aria-label="Fine">
-        <span class="tiny muted num slot-len" data-len>${mins > 0 ? formatHours(mins) : ''}</span>
+      <div class="slot-meta">
+        <select class="input sm" name="type" aria-label="Tipo">
+          ${LESSON_TYPES.map(t => `<option ${t === s.type ? 'selected' : ''}>${t}</option>`).join('')}
+        </select>
+        <span class="tiny muted num" data-len>${mins > 0 ? formatHours(mins) : ''}</span>
       </div>
     </div>`;
 }
@@ -70,7 +79,14 @@ document.addEventListener('change', e => {
   const block = e.target.closest?.('.slot-block');
   if (!block || !['start', 'end'].includes(e.target.name)) return;
   const s = block.querySelector('[name=start]').value;
-  const en = block.querySelector('[name=end]').value;
+  const endSel = block.querySelector('[name=end]');
+  // Inizio spostato oltre la fine: la fine segue (stessa durata, di solito 2h).
+  if (e.target.name === 'start' && timeToMin(endSel.value) <= timeToMin(s)) {
+    const want = Math.min(22 * 60, timeToMin(s) + 120);
+    const v = `${pad(Math.floor(want / 60))}:${pad(want % 60)}`;
+    if ([...endSel.options].some(o => o.value === v)) endSel.value = v;
+  }
+  const en = endSel.value;
   const mins = TIME_RE.test(s) && TIME_RE.test(en) ? timeToMin(en) - timeToMin(s) : 0;
   block.querySelector('[data-len]').textContent = mins >= 15 ? formatHours(mins) : 'orario non valido';
 });

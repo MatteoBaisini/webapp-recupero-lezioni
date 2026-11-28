@@ -1,4 +1,4 @@
-// Le quattro schermate: Oggi, Lezioni, Materie, Impostazioni.
+// Le quattro schermate: Home, Lezioni, Materie, Impostazioni.
 import { DONE, STAGES, SPEED_OPTIONS, DURATION_RULES } from '../core/model.js';
 import { summary, nextUp, smartPick, remainingTime, coursePace, totalExamPace, openLessons } from '../core/plan.js';
 import { pendingCheckIns, lessonFromSlot } from '../core/schedule.js';
@@ -306,20 +306,26 @@ export function renderCourses() {
 }
 
 // ---------- IMPOSTAZIONI ----------
+export const RULE_TEXT = {
+  full: 'Slot intero (2h = 2h)',
+  quarter: 'Quarto accademico (2h = 1h 45m)',
+  perHour: '−15 min ogni ora (2h = 1h 30m)'
+};
+
 export function renderSettings() {
   const s = state.settings;
+  const speed = v => `${String(v).replace('.', ',')}x`;
   return `
     <h1 class="page-title">Impostazioni</h1>
-    <p class="page-sub">Come studi, dispositivi e dati.</p>
 
-    <div class="section-title">Come studi</div>
+    <div class="section-title">Studio</div>
     <div class="list">
       <div class="setting col">
-        <div class="text"><b>Velocità di riproduzione</b><span>Le stime del tempo usano questa velocità.</span></div>
-        <div class="seg">${SPEED_OPTIONS.map(v => `<button type="button" data-act="setSpeed" data-value="${v}" aria-pressed="${s.speed === v}">${String(v).replace('.', ',')}x</button>`).join('')}</div>
+        <div class="row"><span class="label">Velocità riproduzione</span><span class="spacer"></span><b class="num">${speed(s.speed)}</b></div>
+        <div class="seg">${SPEED_OPTIONS.map(v => `<button type="button" data-act="setSpeed" data-value="${v}" aria-pressed="${s.speed === v}">${speed(v)}</button>`).join('')}</div>
       </div>
       <div class="setting">
-        <div class="text"><b>Tempo al giorno per recuperare</b><span>Serve per calcolare quando sarai in pari.</span></div>
+        <span class="label">Obiettivo al giorno</span>
         <div class="stepper">
           <button type="button" class="btn icon sm" data-act="stepDaily" data-delta="-15" aria-label="Meno 15 minuti">−</button>
           <output class="num">${formatHours(s.dailyMinutes)}</output>
@@ -327,57 +333,39 @@ export function renderSettings() {
         </div>
       </div>
       <div class="setting col">
-        <div class="text"><b>Durata reale delle lezioni</b><span>Si applica alle lezioni nuove create dall'orario.</span></div>
-        <div>${Object.entries(DURATION_RULES).map(([id, r]) => `
-          <label class="option"><input type="radio" name="rule" value="${id}" data-act="setRule" ${s.durationRule === id ? 'checked' : ''}><div><b>${r.label}</b><span>${r.hint}</span></div></label>`).join('')}
+        <span class="label">Durata effettiva delle lezioni</span>
+        <select class="input" data-change="setRule" aria-label="Durata effettiva delle lezioni">
+          ${Object.keys(DURATION_RULES).map(id => `<option value="${id}" ${s.durationRule === id ? 'selected' : ''}>${RULE_TEXT[id]}</option>`).join('')}
+        </select>
+      </div>
+      <div class="setting">
+        <span class="label">Chiedi dopo ogni lezione</span>
+        <label class="switch"><input type="checkbox" data-change="toggleCheckIn" ${s.checkIn ? 'checked' : ''} aria-label="Chiedi dopo ogni lezione se l'hai seguita"><span></span></label>
+      </div>
+      <div class="setting">
+        <span class="label">Tema</span>
+        <div class="seg seg-inline">${[['light', 'Chiaro'], ['dark', 'Scuro']].map(([v, l]) => `<button type="button" data-act="setTheme" data-value="${v}" aria-pressed="${s.theme === v}">${l}</button>`).join('')}</div>
+      </div>
+    </div>
+
+    <div class="section-title">Sincronizzazione</div>
+    <div class="list">${devicesSectionHtml()}</div>
+
+    <div class="section-title">Dati</div>
+    <div class="list">
+      <div class="setting">
+        <span class="label">Backup</span>
+        <div class="row" style="gap:6px">
+          <button type="button" class="btn sm" data-act="exportBackup">${icon('download')} Esporta</button>
+          <label class="btn sm">${icon('upload')} Importa<input type="file" accept="application/json,.json" data-change="importBackup" hidden></label>
         </div>
       </div>
       <div class="setting">
-        <div class="text"><b>Chiedimi se ho seguito</b><span>Dopo ogni lezione in orario ti chiede se l'hai persa.</span></div>
-        <label class="switch"><input type="checkbox" data-change="toggleCheckIn" ${s.checkIn ? 'checked' : ''} aria-label="Chiedimi se ho seguito"><span></span></label>
-      </div>
-    </div>
-
-    <div class="section-title">Aspetto</div>
-    <div class="list">
-      <div class="setting col">
-        <div class="text"><b>Tema</b></div>
-        <div class="seg">${[['auto', 'Automatico'], ['light', 'Chiaro'], ['dark', 'Scuro']].map(([v, l]) => `<button type="button" data-act="setTheme" data-value="${v}" aria-pressed="${s.theme === v}">${l}</button>`).join('')}</div>
-      </div>
-    </div>
-
-    <div class="section-title">Dispositivi e backup</div>
-    <div class="list">
-      ${devicesSectionHtml()}
-      <div class="setting">
-        ${icon('download')}
-        <div class="text"><b>Salva un backup</b><span>Un file con tutti i tuoi dati, da tenere da parte.</span></div>
-        <button type="button" class="btn sm" data-act="exportBackup">Scarica</button>
-      </div>
-      <div class="setting">
-        ${icon('upload')}
-        <div class="text"><b>Carica un backup</b><span>Viene unito ai dati che hai già: non perdi niente.</span></div>
-        <label class="btn sm">Scegli file<input type="file" accept="application/json,.json" data-change="importBackup" hidden></label>
-      </div>
-    </div>
-
-    <div class="section-title">Privacy</div>
-    <div class="card small muted">
-      <div class="row" style="align-items:flex-start">${icon('shield')}
-        <div>Niente account, niente pubblicità, niente tracciamento. I dati sono salvati nel browser di questo dispositivo.
-        Se colleghi altri dispositivi, vengono cifrati qui (AES-256) prima di arrivare al server, che conserva solo dati illeggibili.
-        Senza collegamento, se cancelli i dati del browser li perdi: ogni tanto scarica un backup.</div>
-      </div>
-    </div>
-
-    <div class="section-title">Zona pericolosa</div>
-    <div class="list">
-      <div class="setting">
-        <div class="text"><b>Elimina tutti i dati</b><span>Materie, lezioni e impostazioni di questo dispositivo.</span></div>
+        <span class="label">Elimina tutti i dati</span>
         <button type="button" class="btn sm danger" data-act="wipeAll"><span>Elimina</span></button>
       </div>
     </div>
-    <p class="tiny faint" style="text-align:center;margin-top:24px">Webapp recupero lezioni · v<span data-version></span></p>`;
+    <p class="tiny faint" style="text-align:center;margin-top:24px">v<span data-version></span></p>`;
 }
 
 // ---------- Azioni comuni alle schermate ----------
@@ -416,7 +404,6 @@ registerActions({
   checkInAll() { answerCheckIns(pendingCheckIns(state).map(p => p.key), 'attended'); },
   setSpeed(el) { commit(s => { s.settings.speed = Number(el.dataset.value); }, { settings: true }); },
   stepDaily(el) { commit(s => { s.settings.dailyMinutes = Math.min(600, Math.max(15, s.settings.dailyMinutes + Number(el.dataset.delta))); }, { settings: true }); },
-  setRule(el) { commit(s => { s.settings.durationRule = el.value; }, { settings: true }); },
   setTheme(el) { commit(s => { s.settings.theme = el.dataset.value; }, { settings: true }); }
 });
 

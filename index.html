@@ -15,10 +15,10 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="stylesheet" href="css/app.css">
   <script>
-    // Applica il tema prima del primo disegno (niente lampo bianco col tema scuro).
+    // Applica il tema prima del primo disegno: chiaro, salvo scelta "Scuro".
+    document.documentElement.dataset.theme = 'light';
     try {
-      var t = JSON.parse(localStorage.getItem('rl_pub_state_v1') || '{}').settings.theme;
-      if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+      if (JSON.parse(localStorage.getItem('rl_pub_state_v1') || '{}').settings.theme === 'dark') document.documentElement.dataset.theme = 'dark';
     } catch (e) {}
   </script>
   <script type="module" src="js/app.js"></script>
@@ -30,7 +30,7 @@
       <nav class="tabs" aria-label="Sezioni">
         <button type="button" class="tab" data-act="go" data-view="home">
           <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>
-          <span>Oggi</span><i class="badge-dot" id="homeBadge" hidden aria-label="Ci sono lezioni da confermare"></i>
+          <span>Home</span><i class="badge-dot" id="homeBadge" hidden aria-label="Ci sono lezioni da confermare"></i>
         </button>
         <button type="button" class="tab" data-act="go" data-view="lessons">
           <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>
@@ -48,8 +48,13 @@
       <button type="button" class="btn ghost icon sync-badge" id="syncBadge" data-act="go" data-view="settings" hidden>
         <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.5 1.6A3.8 3.8 0 0 1 17.5 18z"/><path class="sync-check" d="m9.5 13.2 1.8 1.8 3.4-3.6"/></svg>
       </button>
-      <button type="button" class="btn primary icon" data-act="addLesson" aria-label="Aggiungi lezione persa" title="Aggiungi lezione persa">
+      <button type="button" class="btn top-btn" data-act="openTimetable" title="Orario: segna le lezioni perse">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M3.5 9.5h17M9.5 9.5v11"/></svg>
+        <span>Orario</span>
+      </button>
+      <button type="button" class="btn primary top-btn" data-act="addLesson" title="Nuova lezione da recuperare">
         <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        <span>Nuova</span>
       </button>
     </header>
     <main id="view"></main>

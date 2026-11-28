@@ -75,7 +75,7 @@ registerActions({
 
 // ---------- Foglio modale ----------
 let onSheetClose = null;
-export function openSheet({ title, body, foot = '', onClose = null }) {
+export function openSheet({ title, body, foot = '', onClose = null, wide = false }) {
   const dlg = $('#sheet');
   dlg.innerHTML = `
     <div class="sheet-head">
@@ -85,6 +85,7 @@ export function openSheet({ title, body, foot = '', onClose = null }) {
     <div class="sheet-body">${body}</div>
     ${foot ? `<div class="sheet-foot">${foot}</div>` : ''}`;
   onSheetClose = onClose;
+  dlg.classList.toggle('wide', wide);
   if (!dlg.open) dlg.showModal();
   dlg.querySelector('.sheet-body').scrollTop = 0;
   return dlg;
