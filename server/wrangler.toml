@@ -13,7 +13,7 @@ ALLOWED_ORIGINS = "https://matteobaisini.github.io,http://localhost:8080,http://
 binding = "DB"
 database_name = "rl-sync"
 # Sostituito da `npm run setup` con l'id reale dopo `wrangler d1 create`.
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "839a1714-2dba-4521-9612-197927e32eb8"
 migrations_dir = "migrations"
 
 # Limiti di richieste per indirizzo IP (periodo: 60 secondi).
