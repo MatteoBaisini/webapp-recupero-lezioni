@@ -1,0 +1,15 @@
+{
+  "name": "webapp-recupero-lezioni",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Webapp per tenere traccia delle lezioni universitarie perse e recuperarle.",
+  "type": "module",
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "test": "node --test tests/",
+    "icons": "node scripts/make-icons.mjs"
+  },
+  "engines": {
+    "node": ">=20.11"
+  }
+}

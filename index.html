@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Recupero lezioni</title>
+  <meta name="description" content="Tieni traccia delle lezioni universitarie perse e recuperale con calma: tempi reali, ritmo per l'esame, promemoria.">
+  <meta name="theme-color" content="#F5F5F2">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Recuperi">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/app.css">
+  <script>
+    // Applica il tema prima del primo disegno (niente lampo bianco col tema scuro).
+    try {
+      var t = JSON.parse(localStorage.getItem('rl_pub_state_v1') || '{}').settings.theme;
+      if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+    } catch (e) {}
+  </script>
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <div id="app" hidden>
+    <header class="topbar">
+      <div class="brand"><img src="icons/icon-192.png" alt=""><span>Recupero lezioni</span></div>
+      <nav class="tabs" aria-label="Sezioni">
+        <button type="button" class="tab" data-act="go" data-view="home">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>
+          <span>Oggi</span><i class="badge-dot" id="homeBadge" hidden aria-label="Ci sono lezioni da confermare"></i>
+        </button>
+        <button type="button" class="tab" data-act="go" data-view="lessons">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>
+          <span>Lezioni</span>
+        </button>
+        <button type="button" class="tab" data-act="go" data-view="courses">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>
+          <span>Materie</span>
+        </button>
+        <button type="button" class="tab" data-act="go" data-view="settings">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>
+          <span>Impostazioni</span>
+        </button>
+      </nav>
+      <button type="button" class="btn primary icon" data-act="addLesson" aria-label="Aggiungi lezione persa" title="Aggiungi lezione persa">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+    </header>
+    <main id="view"></main>
+  </div>
+
+  <div id="onboarding" hidden></div>
+  <dialog id="sheet" class="sheet" aria-modal="true"></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <noscript><p style="padding:24px;font-family:sans-serif">Per usare l'app serve JavaScript.</p></noscript>
+</body>
+</html>
