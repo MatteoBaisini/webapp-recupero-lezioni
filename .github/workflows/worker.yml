@@ -45,4 +45,4 @@ jobs:
           npx wrangler deploy
       - name: Nessun token
         if: env.HAS_TOKEN != 'true'
-        run: echo "CLOUDFLARE_API_TOKEN non configurato: deploy saltato."
+        run: echo "CLOUDFLARE_API_TOKEN non configurato, deploy saltato."
